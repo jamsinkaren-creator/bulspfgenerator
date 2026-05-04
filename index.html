@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPF Generator Pro - Ultimate v3</title>
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/561/561127.png">
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            padding: 30px;
+            width: 100%;
+            max-width: 800px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            color: white;
+        }
+        h2 { text-align: center; margin-bottom: 20px; font-weight: 600; }
+        
+        .tabs { display: flex; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.2); overflow-x: auto; }
+        .tab { padding: 10px 20px; cursor: pointer; opacity: 0.6; transition: 0.3s; white-space: nowrap; }
+        .tab.active { opacity: 1; border-bottom: 3px solid #00f5ff; font-weight: bold; }
+
+        .mode-selector { display: flex; gap: 10px; margin-bottom: 20px; }
+        .mode-btn {
+            flex: 1; padding: 10px; border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1); color: white;
+            cursor: pointer; transition: 0.3s;
+        }
+        .mode-btn.active { background: white; color: #1e3c72; font-weight: bold; }
+
+        label { font-size: 13px; opacity: 0.9; display: block; margin-bottom: 5px; margin-top: 10px; }
+        input, textarea {
+            width: 100%; padding: 12px; border-radius: 10px;
+            border: none; font-size: 14px; outline: none; background: white; color: #333;
+        }
+        textarea { height: 100px; resize: vertical; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .hidden { display: none; }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        button.action {
+            flex: 1; padding: 14px; border-radius: 12px; border: none;
+            font-size: 15px; cursor: pointer; font-weight: 600; transition: 0.3s;
+        }
+        .generate-btn { background: #00f5ff; color: #000; }
+        .copy-btn { background: white; color: #333; }
+        
+        .result {
+            margin-top: 20px; background: rgba(0, 0, 0, 0.3);
+            padding: 15px; border-radius: 10px; white-space: pre-wrap;
+            font-family: 'Courier New', monospace; font-size: 11px;
+            border-left: 4px solid #00f5ff; max-height: 300px; overflow-y: auto;
+        }
+        .footer { margin-top: 20px; text-align: center; font-size: 12px; opacity: 0.7; }
+        .footer span { font-weight: bold; color: #00f5ff; }
+        .hint { font-size: 11px; color: #00f5ff; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>SPF Generator Pro</h2>
+
+    <div class="mode-selector">
+        <button class="mode-btn active" onclick="setSpfMode('include', this)">Include Mode</button>
+        <button class="mode-btn" onclick="setSpfMode('recordA', this)">Record A Mode</button>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="setTab('single', this)">Single Mode</div>
+        <div class="tab" onclick="setTab('bulk', this)">Bulk Mode</div>
+        <div class="tab" onclick="setTab('table', this)">Table Mode (3 Cols)</div>
+    </div>
+
+    <!-- IP Input (Shared for all modes) -->
+    <label>IP Addresses (One per line)</label>
+    <textarea id="ips" placeholder="1.1.1.1&#10;2.2.2.2"></textarea>
+
+    <!-- Single Mode Section -->
+    <div id="singleSection">
+        <label>Central Domain</label>
+        <input type="text" id="centralSingle" placeholder="central.com">
+        <div class="grid">
+            <div>
+                <label>Main Domain</label>
+                <input type="text" id="mainDomain" placeholder="main.com">
+            </div>
+            <div>
+                <label>Sub Domain</label>
+                <input type="text" id="subDomain" placeholder="sub.main.com">
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Mode Section -->
+    <div id="bulkSection" class="hidden">
+        <label>Central Domains (One per line)</label>
+        <textarea id="centralBulk" placeholder="central1.com&#10;central2.com"></textarea>
+        <label>Domain Pairs (Main Sub)</label>
+        <textarea id="domainPairs" placeholder="main1.com sub1.main1.com&#10;main2.com sub2.main2.com"></textarea>
+    </div>
+
+    <!-- Table Mode Section -->
+    <div id="tableSection" class="hidden">
+        <div class="hint">Paste 3 columns from Excel: [Main] [Sub] [Central]</div>
+        <textarea id="tableInput" style="height: 180px;" placeholder="googlecsssfalsh.com   googlecsssfalsh.com   jewelrymadejustforyou.com&#10;univ-scigest.com        univ-scigest.com        thebrownbags.com"></textarea>
+    </div>
+
+    <div class="btn-group">
+        <button class="action generate-btn" onclick="generate()">Generate All Records</button>
+        <button class="action copy-btn" onclick="copyResult()">Copy All</button>
+    </div>
+
+    <div class="result" id="result">Result will appear here...</div>
+
+    <div class="footer">© 2026 <span>EL MOUDEN</span>. All rights reserved.</div>
+</div>
+
+<script>
+    let currentSpfMode = 'include';
+    let currentTab = 'single';
+
+    function setSpfMode(mode, btn) {
+        currentSpfMode = mode;
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function setTab(tab, el) {
+        currentTab = tab;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        
+        document.getElementById('singleSection').classList.toggle('hidden', tab !== 'single');
+        document.getElementById('bulkSection').classList.toggle('hidden', tab !== 'bulk');
+        document.getElementById('tableSection').classList.toggle('hidden', tab !== 'table');
+    }
+
+    function generate() {
+        const ips = document.getElementById("ips").value.trim().split(/[\n, ]+/).filter(x => x);
+        const resultDiv = document.getElementById("result");
+        let output = "";
+
+        if (ips.length === 0) {
+            resultDiv.textContent = "Error: Please provide at least one IP address.";
+            return;
+        }
+
+        const ipPart = currentSpfMode === 'include' 
+            ? "v=spf1 " + ips.map(ip => "ip4:" + ip).join(" ") + " -all" 
+            : "Arecords:" + ips.join(";");
+
+        if (currentTab === 'single') {
+            const central = document.getElementById("centralSingle").value.trim();
+            const main = document.getElementById("mainDomain").value.trim();
+            const sub = document.getElementById("subDomain").value.trim();
+            if (!central || !main || !sub) { resultDiv.textContent = "Error: Fill all fields."; return; }
+            
+            output += `${central},${central},TXT,${ipPart}\n`;
+            output += currentSpfMode === 'include' 
+                ? `${main},${sub},TXT,v=spf1 include:${central} -all` 
+                : `${main},${sub},TXT,"v=spf1 a:${central} -all"`;
+
+        } else if (currentTab === 'bulk') {
+            const centrals = document.getElementById("centralBulk").value.trim().split('\n').filter(x => x);
+            const pairs = document.getElementById("domainPairs").value.trim().split('\n').filter(x => x);
+            
+            centrals.forEach(c => output += `${c.trim()},${c.trim()},TXT,${ipPart}\n`);
+            output += "\n";
+            pairs.forEach(p => {
+                const pts = p.trim().split(/[\s,]+/);
+                if (pts.length >= 2) {
+                    centrals.forEach(c => {
+                        output += currentSpfMode === 'include' 
+                            ? `${pts[0]},${pts[1]},TXT,v=spf1 include:${c.trim()} -all\n` 
+                            : `${pts[0]},${pts[1]},TXT,"v=spf1 a:${c.trim()} -all"\n`;
+                    });
+                }
+            });
+
+        } else if (currentTab === 'table') {
+            const lines = document.getElementById("tableInput").value.trim().split('\n');
+            let centralRecords = new Set();
+            let domainRecords = "";
+
+            lines.forEach(line => {
+                // Split by Tabs (from Excel) or multiple spaces
+                const parts = line.trim().split(/\t| {2,}/);
+                if (parts.length >= 3) {
+                    const main = parts[0].trim();
+                    const sub = parts[1].trim();
+                    const central = parts[2].trim();
+
+                    centralRecords.add(`${central},${central},TXT,${ipPart}`);
+                    
+                    domainRecords += currentSpfMode === 'include' 
+                        ? `${main},${sub},TXT,v=spf1 include:${central} -all\n` 
+                        : `${main},${sub},TXT,"v=spf1 a:${central} -all"\n`;
+                }
+            });
+
+            output = Array.from(centralRecords).join('\n') + "\n\n" + domainRecords;
+        }
+
+        resultDiv.textContent = output || "No valid data to generate.";
+    }
+
+    function copyResult() {
+        const text = document.getElementById("result").textContent;
+        navigator.clipboard.writeText(text).then(() => alert("Copied!"));
+    }
+</script>
+
+</body>
+</html>
